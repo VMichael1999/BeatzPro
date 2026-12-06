@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'package:audio_service/audio_service.dart';
 import 'package:dio/dio.dart';
+import 'platform/web_proxy.dart';
 import 'package:get/get.dart' as getx;
 import 'package:hive/hive.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
@@ -50,7 +51,7 @@ class MusicServices extends getx.GetxService {
     }
   };
 
-  final dio = Dio();
+  final dio = createDio();
 
   Future<void> init() async {
     //check visitor id in data base, if not generate one , set lang code

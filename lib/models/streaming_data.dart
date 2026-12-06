@@ -1,8 +1,12 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:beatzpro/services/stream_service.dart' show Audio, Codec;
 
-bool get _usesAppleAudioBackend => Platform.isIOS || Platform.isMacOS;
+// En web `Platform` no existe: el audio lo reproduce el navegador.
+bool get _usesAppleAudioBackend =>
+    !kIsWeb && (Platform.isIOS || Platform.isMacOS);
 
 class BeatzStreamingData {
   final bool playable;

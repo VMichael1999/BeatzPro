@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
@@ -7,6 +8,7 @@ import 'package:hive/hive.dart';
 import 'package:get/get.dart';
 import 'package:just_audio/just_audio.dart';
 import 'platform/media_kit_setup.dart';
+import 'platform/web_proxy.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:device_equalizer/device_equalizer.dart';
@@ -79,6 +81,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
   }
 
   Future<void> _createCacheDir() async {
+    if (kIsWeb) return; // sin sistema de archivos en web
     _cacheDir = (await getTemporaryDirectory()).path;
     if (!Directory("$_cacheDir/cachedSongs/").existsSync()) {
       Directory("$_cacheDir/cachedSongs/").createSync(recursive: true);
@@ -384,7 +387,7 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
     printINFO("Playing Using AudioSource.uri");
     isPlayingUsingLockCachingSource = false;
     return AudioSource.uri(
-      Uri.tryParse(url)!,
+      Uri.tryParse(proxiedUrl(url, hls: isHls))!,
       tag: mediaItem,
     );
   }
@@ -722,11 +725,9 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
       if (isExpired(url: cachedLowQualityUrl) &&
           !(Hive.box("SongDownloads").containsKey(songId)) &&
           !(Hive.box("SongsCache").containsKey(songId))) {
-        final token = RootIsolateToken.instance;
         final cookies = YtAuth.cookies;
-        Future.sync(() => Isolate.run(
-                    () => getStreamInfo(songId, token!, cookies: cookies))
-                .then((value) async {
+        Future.sync(() =>
+            fetchStreamInfo(songId, cookies: cookies).then((value) async {
               final streamInfo = BeatzStreamingData.fromJson(value);
               if (streamInfo.playable) {
                 await Hive.box("SongsUrlCache").put(songId, value);
@@ -817,10 +818,8 @@ class MyAudioHandler extends BaseAudioHandler with GetxServiceMixin {
       }
 
       if (streamInfo == null) {
-        final token = RootIsolateToken.instance;
         final cookies = YtAuth.cookies;
-        final streamInfoJson = await Isolate.run(
-            () => getStreamInfo(songId, token, cookies: cookies));
+        final streamInfoJson = await fetchStreamInfo(songId, cookies: cookies);
         streamInfo = BeatzStreamingData.fromJson(streamInfoJson);
         if (streamInfo.playable) songsUrlCacheBox.put(songId, streamInfoJson);
       }

@@ -4,9 +4,11 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:http/http.dart' as http;
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '/services/platform/web_proxy.dart';
 import '/utils/get_localization.dart';
 import '/services/downloader.dart';
 import '/services/piped_service.dart';
@@ -23,6 +25,16 @@ import 'utils/system_tray.dart';
 import 'utils/update_check_flag_file.dart';
 
 Future<void> main() async {
+  // En web todo `http.Client()` pasa por el proxy CORS.
+  if (kIsWeb) {
+    // El cliente interno se crea fuera de la zona para no recurrir a sí mismo.
+    final inner = http.Client();
+    return http.runWithClient(_main, () => ProxyHttpClient(inner));
+  }
+  return _main();
+}
+
+Future<void> _main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initHive();
   _setAppInitPrefs();
@@ -84,7 +96,7 @@ Future<void> startApplicationServices() async {
   Get.lazyPut(() => LibraryArtistsController(), fenix: true);
   Get.lazyPut(() => SettingsScreenController(), fenix: true);
   Get.lazyPut(() => Downloader(), fenix: true);
-  if (GetPlatform.isDesktop) {
+  if (!kIsWeb && GetPlatform.isDesktop) {
     Get.put(DesktopSystemTray());
   }
 }
