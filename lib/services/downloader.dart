@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:dio/dio.dart';
-import 'package:audiotags/audiotags.dart';
+import 'platform/audio_tags.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -220,26 +220,19 @@ class Downloader extends GetxService {
       try {
         /// Reverted -- Removed AudioTags as using this package, app is flagged as TROJ_GEN.R002V01K623 by TrendMicro-HouseCall
         final imageUrl = song.artUri!.toString();
-        Tag tag = Tag(
+        await writeAudioTags(
+            filePath: filePath,
             title: song.title,
-            trackArtist: song.artist,
+            artist: song.artist,
             album: song.album,
+            genre: song.genre,
             year: int.tryParse(year ?? ""),
             trackNumber: trackNumber,
-            trackTotal: totalTracks,
-            albumArtist: song.artist,
-            genre: song.genre,
-            pictures: [
-              Picture(
-                  bytes: (await NetworkAssetBundle(Uri.parse((imageUrl)))
-                          .load(imageUrl))
-                      .buffer
-                      .asUint8List(),
-                  mimeType: MimeType.png,
-                  pictureType: PictureType.coverFront)
-            ]);
-
-        await AudioTags.write(filePath, tag);
+            totalTracks: totalTracks,
+            cover: (await NetworkAssetBundle(Uri.parse(imageUrl))
+                    .load(imageUrl))
+                .buffer
+                .asUint8List());
       } catch (e) {
         printERROR("$e");
       }
