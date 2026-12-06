@@ -1,5 +1,6 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:beatzpro/ui/screens/Home/splash_screen.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -89,6 +90,12 @@ Future<void> startApplicationServices() async {
 }
 
 initHive() async {
+  if (kIsWeb) {
+    // En web Hive usa IndexedDB; no hay sistema de archivos.
+    await Hive.initFlutter();
+    await _openBoxes();
+    return;
+  }
   String applicationDataDirectoryPath;
   if (GetPlatform.isDesktop) {
     applicationDataDirectoryPath =
@@ -98,6 +105,10 @@ initHive() async {
         (await getApplicationDocumentsDirectory()).path;
   }
   await Hive.initFlutter(applicationDataDirectoryPath);
+  await _openBoxes();
+}
+
+Future<void> _openBoxes() async {
   await Hive.openBox("SongsCache");
   await Hive.openBox("SongDownloads");
   await Hive.openBox('SongsUrlCache');
