@@ -1,7 +1,7 @@
 // Proxy CORS para BeatzPro web. Sin dependencias (Node >= 18).
 //
 //   GET|POST /?url=<url codificada>      reenvío genérico
-//   GET      /audio?url=<lista HLS>      audio HLS (AAC empaquetado) como flujo AAC continuo
+//   GET      /audio?url=<lista HLS>      audio HLS (AAC empaquetado) como AAC con Content-Length y Range
 //
 // Reenvía la petición a YouTube desde el servidor, añade las cabeceras CORS y
 // reemite el cuerpo en streaming (con soporte de Range para el audio).
@@ -59,32 +59,106 @@ function stripId3(buf) {
   return buf.subarray(10 + size + footer);
 }
 
-async function streamAudio(req, res, playlistUrl) {
-  const abort = new AbortController();
-  res.on('close', () => abort.abort());
-  const opts = { headers: { 'user-agent': APPLE_UA }, signal: abort.signal };
-  try {
-    const text = await (await fetch(playlistUrl, opts)).text();
-    const segments = text
-      .split('\n')
-      .map((l) => l.trim())
-      .filter((l) => l && !l.startsWith('#'))
-      .map((l) => new URL(l, playlistUrl));
-    if (!segments.length || segments.some((u) => !hostAllowed(u.hostname))) {
-      return fail(res, 502, 'Lista HLS vacía o con hosts no permitidos');
-    }
-    cors(res);
-    res.writeHead(200, { 'content-type': 'audio/aac', 'cache-control': 'no-store' });
-    for (const url of segments) {
-      const seg = Buffer.from(await (await fetch(url, opts)).arrayBuffer());
-      if (!res.write(stripId3(seg))) {
-        await new Promise((r) => res.once('drain', r));
+// El audio completo se descarga una vez y se guarda en memoria: así hay
+// Content-Length y se puede atender Range (duración y seek en el navegador).
+const AUDIO_TTL_MS = 10 * 60 * 1000;
+const AUDIO_MAX_ENTRIES = 8;
+const audioCache = new Map(); // url -> { promise, at }
+
+async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await fn(items[i], i);
       }
-    }
-    res.end();
-  } catch (e) {
-    if (!abort.signal.aborted) res.destroy(e);
+    }),
+  );
+  return out;
+}
+
+async function buildAudio(playlistUrl) {
+  const opts = { headers: { 'user-agent': APPLE_UA } };
+  const text = await (await fetch(playlistUrl, opts)).text();
+  const segments = text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('#'))
+    .map((l) => new URL(l, playlistUrl));
+  if (!segments.length || segments.some((u) => !hostAllowed(u.hostname))) {
+    throw new Error('Lista HLS vacía o con hosts no permitidos');
   }
+  const duration = [...text.matchAll(/#EXTINF:([0-9.]+)/g)].reduce(
+    (sum, m) => sum + Number(m[1]),
+    0,
+  );
+  const parts = await mapLimit(segments, 6, async (url) => {
+    const r = await fetch(url, opts);
+    if (!r.ok) throw new Error(`Segmento ${r.status}`);
+    return stripId3(Buffer.from(await r.arrayBuffer()));
+  });
+  return { data: Buffer.concat(parts), duration };
+}
+
+function getAudio(url) {
+  const key = url.href;
+  const now = Date.now();
+  for (const [k, v] of audioCache) {
+    if (now - v.at > AUDIO_TTL_MS) audioCache.delete(k);
+  }
+  let entry = audioCache.get(key);
+  if (!entry) {
+    entry = { at: now, promise: buildAudio(url) };
+    entry.promise.catch(() => audioCache.delete(key));
+    audioCache.set(key, entry);
+    while (audioCache.size > AUDIO_MAX_ENTRIES) {
+      audioCache.delete(audioCache.keys().next().value);
+    }
+  }
+  return entry.promise;
+}
+
+async function streamAudio(req, res, playlistUrl) {
+  let audio;
+  try {
+    audio = await getAudio(playlistUrl);
+  } catch (e) {
+    return fail(res, 502, `Error al obtener el audio: ${e.message}`);
+  }
+  const { data, duration } = audio;
+  const total = data.length;
+  const headers = {
+    'content-type': 'audio/aac',
+    'accept-ranges': 'bytes',
+    'x-audio-duration': duration.toFixed(3),
+  };
+  let start = 0;
+  let end = total - 1;
+  let status = 200;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
+  if (m && (m[1] || m[2])) {
+    if (m[1]) {
+      start = Number(m[1]);
+      if (m[2]) end = Math.min(Number(m[2]), total - 1);
+    } else {
+      start = Math.max(total - Number(m[2]), 0);
+    }
+    if (start >= total || start > end) {
+      cors(res);
+      res.writeHead(416, { 'content-range': `bytes */${total}` });
+      return res.end();
+    }
+    status = 206;
+    headers['content-range'] = `bytes ${start}-${end}/${total}`;
+  }
+  headers['content-length'] = end - start + 1;
+  cors(res);
+  res.setHeader('access-control-expose-headers', 'content-length, content-range, accept-ranges, content-type, x-audio-duration');
+  res.writeHead(status, headers);
+  if (req.method === 'HEAD') return res.end();
+  res.end(data.subarray(start, end + 1));
 }
 
 const server = http.createServer(async (req, res) => {
