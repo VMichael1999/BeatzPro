@@ -125,10 +125,12 @@ class SongInfoBottomSheet extends StatelessWidget {
                   leading: const Icon(Icons.merge_rounded),
                   title: Text("enqueueSong".tr),
                   onTap: () {
-                    Get.find<PlayerController>().enqueueSong(song).whenComplete(
-                        () => ScaffoldMessenger.of(context).showSnackBar(
-                            snackbar(context, "songEnqueueAlert".tr,
-                                size: SanckBarSize.MEDIUM)));
+                    final messenger = ScaffoldMessenger.of(context);
+                    final alert = snackbar(context, "songEnqueueAlert".tr,
+                        size: SanckBarSize.MEDIUM);
+                    Get.find<PlayerController>()
+                        .enqueueSong(song)
+                        .whenComplete(() => messenger.showSnackBar(alert));
                     Navigator.of(context).pop();
                   },
                 ),
@@ -206,6 +208,10 @@ class SongInfoBottomSheet extends StatelessWidget {
                     leading: const Icon(Icons.delete),
                     title: Text("deleteDownloadData".tr),
                     onTap: () {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final alert = snackbar(
+                          context, "deleteDownloadedDataAlert".tr,
+                          size: SanckBarSize.BIG);
                       Navigator.of(context).pop();
                       final box = Hive.box("SongDownloads");
                       Get.find<LibrarySongsController>()
@@ -219,9 +225,7 @@ class SongInfoBottomSheet extends StatelessWidget {
                                         .toString())
                                 .checkDownloadStatus();
                           }
-                          ScaffoldMessenger.of(context).showSnackBar(snackbar(
-                              context, "deleteDownloadedDataAlert".tr,
-                              size: SanckBarSize.BIG));
+                          messenger.showSnackBar(alert);
                         });
                       });
                     },
@@ -400,7 +404,9 @@ class SongInfoController extends GetxController {
     } catch (e) {}
 
     if (playlist.playlistId == "SongDownloads" ||
-        playlist.playlistId == "SongsCache") return;
+        playlist.playlistId == "SongsCache") {
+      return;
+    }
     box.close();
   }
 

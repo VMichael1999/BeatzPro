@@ -220,18 +220,20 @@ class AboutArtist extends StatelessWidget {
                                           .isAddedToLibrary.isFalse;
                                       artistScreenController
                                           .addNremoveFromLibrary(add: add)
-                                          .then((value) => ScaffoldMessenger.of(
-                                                  context)
-                                              .showSnackBar(snackbar(
-                                                  context,
-                                                  value
-                                                      ? add
-                                                          ? "artistBookmarkAddAlert"
-                                                              .tr
-                                                          : "artistBookmarkRemoveAlert"
-                                                              .tr
-                                                      : "operationFailed".tr,
-                                                  size: SanckBarSize.MEDIUM)));
+                                          .then((value) {
+                                        if (!context.mounted) return;
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(snackbar(
+                                                context,
+                                                value
+                                                    ? add
+                                                        ? "artistBookmarkAddAlert"
+                                                            .tr
+                                                        : "artistBookmarkRemoveAlert"
+                                                            .tr
+                                                    : "operationFailed".tr,
+                                                size: SanckBarSize.MEDIUM));
+                                      });
                                     },
                                     child: Obx(
                                       () => artistScreenController

@@ -71,12 +71,15 @@ class SongDownloadButton extends StatelessWidget {
                         color: Theme.of(context).textTheme.titleMedium!.color,
                       ),
                       onPressed: () {
+                        final navigator = Navigator.of(context);
+                        final messenger = ScaffoldMessenger.of(context);
+                        final alert = snackbar(
+                            context, "songAlreadyOfflineAlert".tr,
+                            size: SanckBarSize.BIG);
                         (Hive.openBox("SongsCache").then((box) {
                           if (box.containsKey(song.id)) {
-                            Navigator.of(context).pop();
-                            ScaffoldMessenger.of(context).showSnackBar(snackbar(
-                                context, "songAlreadyOfflineAlert".tr,
-                                size: SanckBarSize.BIG));
+                            navigator.pop();
+                            messenger.showSnackBar(alert);
                           } else {
                             downloader.download(song);
                           }

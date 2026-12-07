@@ -65,7 +65,7 @@ class MyApp extends StatelessWidget {
       return GetMaterialApp(
           title: 'BeatzPro - Music Player',
           theme: controller.themedata.value,
-          home: SplashScreen(), // Cambiado a SplashScreen
+          home: const SplashScreen(), // Cambiado a SplashScreen
           debugShowCheckedModeBanner: false,
           translations: Languages(),
           locale: Locale(

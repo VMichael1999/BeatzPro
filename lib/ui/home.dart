@@ -39,7 +39,7 @@ class Home extends StatelessWidget {
     }
     return PopScope(
         canPop: false,
-        onPopInvoked: (didPop) async {
+        onPopInvokedWithResult: (didPop, _) async {
           if (didPop) return;
           if (playerController.playerPanelController.isPanelOpen) {
             playerController.playerPanelController.close();
