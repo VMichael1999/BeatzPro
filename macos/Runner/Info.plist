@@ -33,5 +33,7 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
-</dict> 
+	<key>FLTEnableMergedPlatformUIThread</key>
+	<false/>
+</dict>
 </plist>
