@@ -1,9 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:io';
-import 'dart:isolate';
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
 import 'package:get/get.dart';
 import 'package:just_audio/just_audio.dart';
