@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -62,6 +63,7 @@ class SettingsScreenController extends GetxController {
   }
 
   Future<String> _createInAppSongDownDir() async {
+    if (kIsWeb) return "";
     _supportDir = (await getApplicationSupportDirectory()).path;
     final directory = Directory("$_supportDir/Music/");
     if (!await directory.exists()) {

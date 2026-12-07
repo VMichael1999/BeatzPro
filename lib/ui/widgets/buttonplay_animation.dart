@@ -9,15 +9,15 @@ class PlayButton extends StatefulWidget {
   final VoidCallback onPressed;
 
   const PlayButton({
-    Key? key,
+    super.key,
     required this.onPressed,
     required this.isPlaying, // Se pasa el estado actual de reproducción
     this.playIcon = const Icon(Icons.play_arrow),
     this.pauseIcon = const Icon(Icons.pause),
-  }) : super(key: key);
+  });
 
   @override
-  _PlayButtonState createState() => _PlayButtonState();
+  State<PlayButton> createState() => _PlayButtonState();
 }
 
 class _PlayButtonState extends State<PlayButton> with TickerProviderStateMixin {
@@ -95,13 +95,13 @@ class _PlayButtonState extends State<PlayButton> with TickerProviderStateMixin {
           ],
           Container(
             constraints: const BoxConstraints.expand(),
-            child: AnimatedSwitcher(
-              duration: _kToggleDuration,
-              child: _buildIcon(widget.isPlaying),
-            ),
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white,
+            ),
+            child: AnimatedSwitcher(
+              duration: _kToggleDuration,
+              child: _buildIcon(widget.isPlaying),
             ),
           ),
         ],
@@ -123,11 +123,11 @@ class Blob extends StatelessWidget {
   final Color color;
 
   const Blob({
-    Key? key,
+    super.key,
     required this.color,
     this.rotation = 0,
     this.scale = 1,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

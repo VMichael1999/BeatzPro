@@ -94,6 +94,22 @@ class PlayerState extends State<Player> {
 
   void _closePlayer() => _playerController.playerPanelController.close();
 
+  /// Canción cuya portada ya alimentó el tema dinámico. `setTheme` cambia el
+  /// tema de toda la app y eso reconstruye este widget: sin esta marca el
+  /// `imageBuilder` volvería a llamarla en cada reconstrucción, en bucle.
+  String? _themedSongId;
+
+  void _applyDynamicTheme(
+      SettingsScreenController settings, String songId, ImageProvider image) {
+    if (settings.themeModetype.value != ThemeType.dynamic) {
+      _themedSongId = null;
+      return;
+    }
+    if (_themedSongId == songId) return;
+    _themedSongId = songId;
+    Get.find<ThemeController>().setTheme(image);
+  }
+
   @override
   Widget build(BuildContext context) {
     printINFO("player");
@@ -142,17 +158,14 @@ class PlayerState extends State<Player> {
                 cacheKey: "${song.id}_song",
                 memCacheHeight: 200,
                 imageBuilder: (context, imageProvider) {
-                  if (settings.themeModetype.value == ThemeType.dynamic) {
-                    themeController.setTheme(imageProvider);
-                  }
+                  _applyDynamicTheme(settings, song.id, imageProvider);
                   return const SizedBox.shrink();
                 },
                 errorWidget: (context, url, error) {
                   final imgFile = File(
                       "${settings.supportDirPath}/thumbnails/${song.id}.png");
-                  if (imgFile.existsSync() &&
-                      settings.themeModetype.value == ThemeType.dynamic) {
-                    themeController.setTheme(FileImage(imgFile));
+                  if (imgFile.existsSync()) {
+                    _applyDynamicTheme(settings, song.id, FileImage(imgFile));
                   }
                   return const SizedBox.shrink();
                 },

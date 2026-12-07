@@ -1,11 +1,15 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 import 'visionos_stream.dart';
 import 'yt_auth.dart';
 
-bool get _usesAppleAudioBackend => Platform.isIOS || Platform.isMacOS;
+// En web `Platform` no existe: el audio lo reproduce el navegador.
+bool get _usesAppleAudioBackend =>
+    !kIsWeb && (Platform.isIOS || Platform.isMacOS);
 
 /// Clients tried in order; YouTube blocks some of them depending on the video.
 /// androidVr goes first: it is the only one of these that does not need a

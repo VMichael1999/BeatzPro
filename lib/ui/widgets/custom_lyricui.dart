@@ -1,4 +1,4 @@
-///Custom
+// Custom
 
 import 'package:flutter/material.dart';
 import 'package:flutter_lyric/lyrics_reader.dart';
@@ -56,7 +56,7 @@ class CustomLyricUI extends LyricUI {
   @override
   TextStyle getOtherExtTextStyle() {
     return GoogleFonts.acme(
-      color: primaryColor.withOpacity(0.7),
+      color: primaryColor.withValues(alpha: 0.7),
       fontSize: fontSize - 2,
       shadows: [
         // Shadow(blurRadius: 5.0, color: Colors.white, offset: Offset(0, 0)),

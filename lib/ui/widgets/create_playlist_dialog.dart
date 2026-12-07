@@ -48,33 +48,29 @@ class CreateNRenamePlaylistPopup extends StatelessWidget {
               ),
               if (isPipedLinked && !renamePlaylist)
                 Obx(
-                  () => Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Radio(
-                              value: "piped",
-                              groupValue:
-                                  librPlstCntrller.playlistCreationMode.value,
-                              onChanged: librPlstCntrller.changeCreationMode),
-                          Text("Piped".tr),
-                        ],
-                      ),
-                      const SizedBox(
-                        width: 15,
-                      ),
-                      Row(
-                        children: [
-                          Radio(
-                              value: "local",
-                              groupValue:
-                                  librPlstCntrller.playlistCreationMode.value,
-                              onChanged: librPlstCntrller.changeCreationMode),
-                          Text("local".tr),
-                        ],
-                      )
-                    ],
+                  () => RadioGroup<String>(
+                    groupValue: librPlstCntrller.playlistCreationMode.value,
+                    onChanged: librPlstCntrller.changeCreationMode,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Radio<String>(value: "piped"),
+                            Text("Piped".tr),
+                          ],
+                        ),
+                        const SizedBox(
+                          width: 15,
+                        ),
+                        Row(
+                          children: [
+                            const Radio<String>(value: "local"),
+                            Text("local".tr),
+                          ],
+                        )
+                      ],
+                    ),
                   ),
                 ),
               TextField(
@@ -117,6 +113,7 @@ class CreateNRenamePlaylistPopup extends StatelessWidget {
                             librPlstCntrller
                                 .renamePlaylist(playlist!)
                                 .then((value) {
+                              if (!context.mounted) return;
                               if (value) {
                                 Navigator.of(context).pop();
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -130,6 +127,7 @@ class CreateNRenamePlaylistPopup extends StatelessWidget {
                                     createPlaylistNaddSong: isCreateNadd,
                                     songItems: songItems)
                                 .then((value) {
+                              if (!context.mounted) return;
                               if (value) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                     snackbar(

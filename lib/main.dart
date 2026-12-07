@@ -1,11 +1,14 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:beatzpro/ui/screens/Home/splash_screen.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:http/http.dart' as http;
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '/services/platform/web_proxy.dart';
 import '/utils/get_localization.dart';
 import '/services/downloader.dart';
 import '/services/piped_service.dart';
@@ -22,6 +25,16 @@ import 'utils/system_tray.dart';
 import 'utils/update_check_flag_file.dart';
 
 Future<void> main() async {
+  // En web todo `http.Client()` pasa por el proxy CORS.
+  if (kIsWeb) {
+    // El cliente interno se crea fuera de la zona para no recurrir a sí mismo.
+    final inner = http.Client();
+    return http.runWithClient(_main, () => ProxyHttpClient(inner));
+  }
+  return _main();
+}
+
+Future<void> _main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initHive();
   _setAppInitPrefs();
@@ -52,7 +65,7 @@ class MyApp extends StatelessWidget {
       return GetMaterialApp(
           title: 'BeatzPro - Music Player',
           theme: controller.themedata.value,
-          home: SplashScreen(), // Cambiado a SplashScreen
+          home: const SplashScreen(), // Cambiado a SplashScreen
           debugShowCheckedModeBanner: false,
           translations: Languages(),
           locale: Locale(
@@ -83,12 +96,18 @@ Future<void> startApplicationServices() async {
   Get.lazyPut(() => LibraryArtistsController(), fenix: true);
   Get.lazyPut(() => SettingsScreenController(), fenix: true);
   Get.lazyPut(() => Downloader(), fenix: true);
-  if (GetPlatform.isDesktop) {
+  if (!kIsWeb && GetPlatform.isDesktop) {
     Get.put(DesktopSystemTray());
   }
 }
 
 initHive() async {
+  if (kIsWeb) {
+    // En web Hive usa IndexedDB; no hay sistema de archivos.
+    await Hive.initFlutter();
+    await _openBoxes();
+    return;
+  }
   String applicationDataDirectoryPath;
   if (GetPlatform.isDesktop) {
     applicationDataDirectoryPath =
@@ -98,6 +117,10 @@ initHive() async {
         (await getApplicationDocumentsDirectory()).path;
   }
   await Hive.initFlutter(applicationDataDirectoryPath);
+  await _openBoxes();
+}
+
+Future<void> _openBoxes() async {
   await Hive.openBox("SongsCache");
   await Hive.openBox("SongDownloads");
   await Hive.openBox('SongsUrlCache');

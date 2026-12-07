@@ -75,7 +75,7 @@ class ThemeController extends GetxController {
     themedata.value = _createThemeData(primarySwatch, ThemeType.dynamic,
         textColor: textColor.value,
         titleColorSwatch: _createMaterialColor(textColor.value));
-    Hive.box('appPrefs').put("themePrimaryColor", (primaryColor.value!).value);
+    Hive.box('appPrefs').put("themePrimaryColor", (primaryColor.value!).toARGB32());
   }
 
   /// Every [ThemeType] renders the "Onda" design: dark, light, or the dynamic
@@ -188,7 +188,9 @@ class ThemeController extends GetxController {
   MaterialColor _createMaterialColor(Color color) {
     List strengths = <double>[.05];
     Map<int, Color> swatch = {};
-    final int r = color.red, g = color.green, b = color.blue;
+    final int r = (color.r * 255.0).round().clamp(0, 255),
+        g = (color.g * 255.0).round().clamp(0, 255),
+        b = (color.b * 255.0).round().clamp(0, 255);
 
     for (int i = 1; i < 10; i++) {
       strengths.add(0.1 * i);
@@ -202,7 +204,7 @@ class ThemeController extends GetxController {
         1,
       );
     }
-    return MaterialColor(color.value, swatch);
+    return MaterialColor(color.toARGB32(), swatch);
   }
 }
 
@@ -233,10 +235,13 @@ extension HexColor on Color {
 
   /// Prefixes a hash sign if [leadingHashSign] is set to `true` (default is `true`).
   String toHex({bool leadingHashSign = true}) => '${leadingHashSign ? '#' : ''}'
-      '${alpha.toRadixString(16).padLeft(2, '0')}'
-      '${red.toRadixString(16).padLeft(2, '0')}'
-      '${green.toRadixString(16).padLeft(2, '0')}'
-      '${blue.toRadixString(16).padLeft(2, '0')}';
+      '${_channel(a).toRadixString(16).padLeft(2, '0')}'
+      '${_channel(r).toRadixString(16).padLeft(2, '0')}'
+      '${_channel(g).toRadixString(16).padLeft(2, '0')}'
+      '${_channel(b).toRadixString(16).padLeft(2, '0')}';
+
+  static int _channel(double component) =>
+      (component * 255.0).round().clamp(0, 255);
 }
 
 enum ThemeType {

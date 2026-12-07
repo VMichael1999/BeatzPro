@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
@@ -32,6 +33,7 @@ class LibrarySongsController extends GetxController {
     // Make sure that song cached in system or not cleared by system
     // if cleared then it will remove from database as well
     List<String> songsList = [];
+    if (kIsWeb) return;
     final cacheDir = (await getTemporaryDirectory()).path;
     if (Directory("$cacheDir/cachedSongs/").existsSync()) {
       final downloadedFiles = Directory("$cacheDir/cachedSongs")
@@ -105,6 +107,7 @@ class LibrarySongsController extends GetxController {
     if (isDownloaded) {
       filePath = item.extras!['url'] ?? url;
     } else {
+      if (kIsWeb) return;
       final cacheDir = (await getTemporaryDirectory()).path;
       filePath = "$cacheDir/cachedSongs/${item.id}.mp3";
     }

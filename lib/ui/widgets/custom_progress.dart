@@ -6,7 +6,8 @@ class CustomProgressBar extends StatelessWidget {
   final double maxValue;
   final ValueChanged<double> onChanged;
 
-  CustomProgressBar({
+  const CustomProgressBar({
+    super.key,
     required this.currentSliderValue,
     required this.maxValue,
     required this.onChanged,

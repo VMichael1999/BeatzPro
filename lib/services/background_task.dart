@@ -1,4 +1,7 @@
 import 'dart:core';
+import 'dart:isolate';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
 import '/services/stream_service.dart';
@@ -50,4 +53,16 @@ Future<List<String>?> getSongUrlFromExplodeIsolate(
     String songId, RootIsolateToken token) async {
   BackgroundIsolateBinaryMessenger.ensureInitialized(token);
   return getSongUrlFromExplode(songId);
+}
+
+/// Obtiene la info del stream en un isolate; en web no hay isolates, así que
+/// se ejecuta directamente.
+Future<Map<String, dynamic>> fetchStreamInfo(String songId, {String? cookies}) {
+  if (kIsWeb) {
+    final id = songId.startsWith("MPED") ? songId.substring(4) : songId;
+    return StreamProvider.fetch(id, cookies: cookies)
+        .then((p) => p.streamingData);
+  }
+  final token = RootIsolateToken.instance!;
+  return Isolate.run(() => getStreamInfo(songId, token, cookies: cookies));
 }

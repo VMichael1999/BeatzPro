@@ -111,7 +111,7 @@ class ListWidget extends StatelessWidget {
     Widget row(bool isCurrent) => BeatzSongRow(
           cover: ImageWidget(size: 44, song: song, radius: 8),
           title: song.title,
-          subtitle: "${song.artist ?? ''}",
+          subtitle: song.artist ?? '',
           subtitleLeading: downloaded ? const DownloadedBadge() : null,
           leadingTitle: isCurrent
               ? EqBars(
